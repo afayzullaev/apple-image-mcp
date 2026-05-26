@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key>
+    <string>com.local.imagegen</string>
+    <key>CFBundleName</key>
+    <string>imagegen</string>
+    <key>CFBundleExecutable</key>
+    <string>imagegen</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.0.0</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>15.1</string>
+    <!--
+        IMPORTANT: LSUIElement is intentionally NOT set to true.
+
+        Setting LSUIElement=true makes LaunchServices permanently tag
+        the process as a "uiElement" (visible in os_log as
+        `BringForward: ... uiElement=1 foreground=0`) and refuse to
+        grant it foreground status, even after a runtime call to
+        `NSApplication.setActivationPolicy(.regular)`. ImagePlayground's
+        headless `ImageCreator` API has a hard foreground check and
+        throws `ImageCreator.Error.backgroundCreationForbidden` with
+        "Image creation is not available when the application is hidden
+        or running in the background." in that state.
+
+        Instead we keep the Dock icon out of sight by:
+          1. Running the actual generation in a child process that is
+             launched via NSWorkspace → LaunchServices, so it gets the
+             foreground activation the framework requires.
+          2. The child process exits as soon as the PNG is written, so
+             the Dock icon is only visible for the duration of the
+             generation (a few seconds).
+    -->
+</dict>
+</plist>

@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "imageplayground": {
+      "command": "/opt/homebrew/bin/python3.13",
+      "args": [
+        "/Users/alisher/Projects/swift/imageplaygroundmcp/mcp_server.py"
+      ],
+      "env": {
+        "IMAGEGEN_OUTPUT_DIR": "/Users/alisher/Pictures/imagegen"
+      }
+    }
+  }
+}
