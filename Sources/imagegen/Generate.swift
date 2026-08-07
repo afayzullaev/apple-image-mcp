@@ -140,6 +140,17 @@ func makeWrapperApp() throws -> URL {
 
 // MARK: - Parent mode
 
+// `NSWorkspace.openApplication` hands its result to a completion handler
+// on an arbitrary queue, so the result cannot live in local `var`s — the
+// compiler rightly rejects mutating captured vars from concurrent code.
+// This box is `@unchecked Sendable` because the semaphore below
+// establishes the happens-before edge: the handler writes, signals, and
+// only then does the waiting caller read.
+private final class LaunchOutcome: @unchecked Sendable {
+    var app: NSRunningApplication?
+    var error: Error?
+}
+
 func runGenerateParent(prompt: String, style: String?) -> Never {
     let cwd = FileManager.default.currentDirectoryPath
     let timestamp = Int(Date().timeIntervalSince1970)
@@ -168,23 +179,22 @@ func runGenerateParent(prompt: String, style: String?) -> Never {
     config.createsNewApplicationInstance = true
 
     let launchSemaphore = DispatchSemaphore(value: 0)
-    var launchedApp: NSRunningApplication?
-    var launchError: Error?
+    let outcome = LaunchOutcome()
 
     NSWorkspace.shared.openApplication(
         at: appURL,
         configuration: config
     ) { app, error in
-        launchedApp = app
-        launchError = error
+        outcome.app = app
+        outcome.error = error
         launchSemaphore.signal()
     }
     launchSemaphore.wait()
 
-    if let launchError {
+    if let launchError = outcome.error {
         fail("Failed to launch wrapper: \(launchError.localizedDescription)")
     }
-    guard let runningApp = launchedApp else {
+    guard let runningApp = outcome.app else {
         fail("Wrapper did not start")
     }
 
@@ -237,6 +247,10 @@ func runChildGeneration(prompt: String, style: String?, outputURL: URL) async ->
     }
 }
 
+// Everything here touches `NSApplication`, which is main-actor isolated.
+// The child process runs this on its main thread before the run loop
+// starts, so the isolation is real — it just has to be spelled out.
+@MainActor
 func runGenerateChild(prompt: String, style: String?, outputPath: String) -> Never {
     let outputURL = URL(fileURLWithPath: outputPath)
     let errorURL = URL(fileURLWithPath: outputPath + ".err")

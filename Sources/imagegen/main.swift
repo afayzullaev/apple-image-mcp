@@ -64,6 +64,10 @@ struct ArgReader {
 
 // MARK: - Subcommand dispatchers
 
+// `--child` ends up in `NSApplication`, which is main-actor isolated;
+// top-level code is already on the main actor, so this only makes the
+// existing reality explicit.
+@MainActor
 func cmdGenerate(_ rest: [String]) -> Never {
     var reader = ArgReader(args: rest, i: 0)
     var output: String? = nil
